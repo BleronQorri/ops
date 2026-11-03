@@ -44,6 +44,7 @@ const SLACK_ENV = "SLACK_WEBHOOK_URL";
 const REGIMES = {
   verifactu: { country: "ES", label: "ES Verifactu", token: "INVOPOP_ES_VERIFACTU_API_TOKEN_RO", sandbox: false },
   smart_receipts: { country: "IT", label: "IT Smart Receipts", token: "SMART_RECEIPTS_READ_ONLY_API_TOKEN", sandbox: false },
+  zatca: { country: "SA", label: "SA ZATCA", token: "INVOPOP_SA_ZATCA_API_TOKEN_RO", sandbox: false },
   zatca_sandbox: { country: "SA", label: "SA ZATCA sandbox", token: "INVOPOP_SA_ZATCA_SANDBOX_API_TOKEN", sandbox: true },
 };
 

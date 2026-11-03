@@ -24,7 +24,7 @@ Edit the frontmatter, not the tables.
 |--------|-----|------|-----|--------------|
 | [audit_it_smart_receipt_errors](audit_it_smart_receipt_errors/) | IT · smart_receipts | read-only | `ops run audit_it_smart_receipt_errors` | Table the IT invoices and credit notes stuck in an error state in Invopop, and aggregate why they failed |
 | [check_invopop_suppliers](check_invopop_suppliers/) | ES · verifactu | read-only | `ops run check_invopop_suppliers` | List Invopop supplier silo entries and flag the ones stuck in error or void states |
-| [lookup_invopop_document](lookup_invopop_document/) | — | read-only | `ops run lookup_invopop_document` | Find one ES Verifactu invoice or IT Smart Receipt in Invopop by its number and report its state and faults |
+| [lookup_invopop_document](lookup_invopop_document/) | — | read-only | `ops run lookup_invopop_document` | Find one ES Verifactu, IT Smart Receipts or KSA ZATCA document in Invopop by number; report state and faults |
 | [lookup_invopop_supplier](lookup_invopop_supplier/) | — | read-only | `ops run lookup_invopop_supplier` | Find one ES Verifactu or IT Smart Receipts supplier in Invopop by tax ID and report its registration history |
 | [lookup_sa_zatca_document](lookup_sa_zatca_document/) | SA · zatca | read-only | `ops run lookup_sa_zatca_document` | Find one KSA invoice or credit note by its number and report where it is on its way to ZATCA, and why |
 | [report_invopop_workspace_health](report_invopop_workspace_health/) | — | read-only | `ops run report_invopop_workspace_health` | Report an Invopop workspace's health: its suppliers, the window's documents and why the failed ones failed |

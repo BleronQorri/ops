@@ -7,7 +7,7 @@ env: production
 access: read-only
 tier: read-only
 lang: js
-secrets: [INVOPOP_ES_VERIFACTU_API_TOKEN_RO, SMART_RECEIPTS_READ_ONLY_API_TOKEN, INVOPOP_SA_ZATCA_SANDBOX_API_TOKEN, SLACK_WEBHOOK_URL]
+secrets: [INVOPOP_ES_VERIFACTU_API_TOKEN_RO, SMART_RECEIPTS_READ_ONLY_API_TOKEN, INVOPOP_SA_ZATCA_API_TOKEN_RO, INVOPOP_SA_ZATCA_SANDBOX_API_TOKEN, SLACK_WEBHOOK_URL]
 asks: true
 reports: [invopop-health-<regime>-<YYYY-MM-DD>.md, invopop-health-<regime>-<YYYY-MM-DD>.csv]
 related: [check_invopop_suppliers, audit_it_smart_receipt_errors, lookup_invopop_document]
@@ -28,8 +28,8 @@ examples:
 # report_invopop_workspace_health
 
 One workspace per run, one verdict per workspace: **healthy**, **degraded** or
-**broken**. Three workspaces exist today, one per regime — ES Verifactu, IT Smart
-Receipts and the SA ZATCA sandbox — and a timer per regime is how the health of
+**broken**. Four workspaces exist today, one per regime — ES Verifactu, IT Smart
+Receipts, SA ZATCA and the SA ZATCA sandbox — and a timer per regime is how the health of
 each one lands every morning without one workspace's trouble hiding another's.
 
 ## What it does
@@ -75,7 +75,8 @@ outbound write and it goes to a webhook you created. Without a terminal
 ## Prereqs
 
 - The regime's token saved with `ops secrets set` — `INVOPOP_ES_VERIFACTU_API_TOKEN_RO`,
-  `SMART_RECEIPTS_READ_ONLY_API_TOKEN` or `INVOPOP_SA_ZATCA_SANDBOX_API_TOKEN`.
+  `SMART_RECEIPTS_READ_ONLY_API_TOKEN`, `INVOPOP_SA_ZATCA_API_TOKEN_RO` or
+  `INVOPOP_SA_ZATCA_SANDBOX_API_TOKEN`.
   `ops run` asks for the ones it does not hold; Enter skips the ones another
   regime needs.
 - For `--notify slack`: a Slack incoming webhook URL saved as `SLACK_WEBHOOK_URL`,

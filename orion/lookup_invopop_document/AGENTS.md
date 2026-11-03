@@ -1,6 +1,6 @@
 ---
 name: lookup_invopop_document
-summary: Find one ES Verifactu invoice or IT Smart Receipt in Invopop by its number and report its state and faults
+summary: Find one ES Verifactu, IT Smart Receipts or KSA ZATCA document in Invopop by number; report state and faults
 domain: e-invoicing
 integrator: invopop
 env: production
@@ -8,7 +8,7 @@ access: read-only
 tier: read-only
 lang: js
 also: [dump_payment_advances.js]
-secrets: [INVOPOP_ES_VERIFACTU_API_TOKEN_RO, SMART_RECEIPTS_READ_ONLY_API_TOKEN]
+secrets: [INVOPOP_ES_VERIFACTU_API_TOKEN_RO, SMART_RECEIPTS_READ_ONLY_API_TOKEN, INVOPOP_SA_ZATCA_API_TOKEN_RO]
 asks: true
 examples:
   - args: ""
@@ -17,6 +17,8 @@ examples:
     note: an ES invoice, by the number printed on it
   - args: "--regime smart_receipts --tax-id IT04042660920 INV01475"
     note: one supplier's IT receipt, when the number is not unique
+  - args: "--regime zatca INV/24827"
+    note: a KSA invoice in the Invopop ZATCA workspace, by the number printed on it
   - args: "--regime smart_receipts --folder invoices 000123"
     note: narrow it to one silo folder
   - args: "--regime verifactu 0192f3a4-5b6c-7d8e-9f01-23456789abcd"
@@ -31,7 +33,7 @@ related: [lookup_invopop_supplier, check_invopop_suppliers, audit_it_smart_recei
 # lookup_invopop_document
 
 Answers one question: *what happened to this document?* Give it the number
-printed on a Spanish invoice or an Italian Smart Receipt and it finds the
+printed on a Spanish invoice, an Italian Smart Receipt or a Saudi invoice and it finds the
 document in that country's Invopop workspace, says what state it is in, what went
 wrong if anything, and where to look next.
 
@@ -44,11 +46,13 @@ picks both:
 |---|---|---|---|
 | `verifactu` | ES | `INVOPOP_ES_VERIFACTU_API_TOKEN_RO` | invoice or credit note |
 | `smart_receipts` | IT | `SMART_RECEIPTS_READ_ONLY_API_TOKEN` | Smart Receipt |
+| `zatca` | SA | `INVOPOP_SA_ZATCA_API_TOKEN_RO` | invoice or credit note |
 
 The token decides the workspace, and a token that opens the wrong one answers
 "not found" about everything. The workspace is printed before the answer, and a
-workspace whose country is not the regime's gets a warning. KSA goes through
-Comarch, not Invopop, and has its own `lookup_sa_zatca_document`.
+workspace whose country is not the regime's gets a warning. A KSA document sent
+through Comarch is not in Invopop at all; `lookup_sa_zatca_document` reads those
+from Fresha's own tables.
 
 ## What it does
 

@@ -2,7 +2,7 @@
 "use strict";
 
 // lookup_invopop_document — find one document in an Invopop workspace and say what
-// state it is in: an ES Verifactu invoice or an IT Smart Receipt.
+// state it is in: an ES Verifactu invoice, an IT Smart Receipt or a KSA ZATCA invoice.
 //
 // Self-contained on purpose: one directory, one entrypoint, no shared library.
 // Copy helpers from a sibling script rather than importing them.
@@ -40,8 +40,9 @@ const DEFAULT_BASE_URL = "https://api.invopop.com";
 // Everything that differs between the regimes, in one place. Adding one is a row
 // here and a line in the AGENTS.md table, nothing else.
 const REGIMES = {
-  verifactu: { country: "ES", label: "ES Verifactu", noun: "invoice", token: "INVOPOP_ES_VERIFACTU_API_TOKEN_RO", other: "IT" },
-  smart_receipts: { country: "IT", label: "IT Smart Receipts", noun: "receipt", token: "SMART_RECEIPTS_READ_ONLY_API_TOKEN", other: "ES" },
+  verifactu: { country: "ES", label: "ES Verifactu", noun: "invoice", token: "INVOPOP_ES_VERIFACTU_API_TOKEN_RO", other: "IT or SA" },
+  smart_receipts: { country: "IT", label: "IT Smart Receipts", noun: "receipt", token: "SMART_RECEIPTS_READ_ONLY_API_TOKEN", other: "ES or SA" },
+  zatca: { country: "SA", label: "SA ZATCA", noun: "invoice", token: "INVOPOP_SA_ZATCA_API_TOKEN_RO", other: "ES or IT" },
 };
 // Set once the regime is known; everything after the questions reads it.
 let REGIME = null;
@@ -153,7 +154,7 @@ function ui_warn(message) {
 }
 
 function usage() {
-  return `lookup_invopop_document — find an ES Verifactu invoice or an IT Smart Receipt in Invopop
+  return `lookup_invopop_document — find an ES Verifactu invoice, an IT Smart Receipt or a KSA ZATCA invoice in Invopop
 
 Usage:
   lookup_invopop_document [flags] <NUMBER>
@@ -163,7 +164,7 @@ Arguments:
                          Asked for on a terminal when left out.
 
 Flags:
-  -r, --regime NAME      verifactu (ES) or smart_receipts (IT). Asked for on a
+  -r, --regime NAME      verifactu (ES), smart_receipts (IT) or zatca (SA). Asked for on a
                          terminal when left out; required everywhere else
   -f, --folder NAME      only search this silo folder (default: every folder)
   -t, --tax-id CODE      only the supplier with this tax ID, with or without the
@@ -411,7 +412,7 @@ function snippetRulesOut(entry, document) {
   if (!code) return false;
   const want = String(document).trim().toUpperCase().replace(/\s+/g, "");
   const series = entry?.snippet?.series;
-  const forms = [code, series && `${series}-${code}`, series && `${series}${code}`]
+  const forms = [code, series && `${series}-${code}`, series && `${series}${code}`, series && `${series}/${code}`]
     .filter(Boolean)
     .map((v) => String(v).toUpperCase().replace(/\s+/g, ""));
   return !forms.includes(want);
