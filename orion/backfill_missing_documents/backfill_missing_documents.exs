@@ -433,6 +433,8 @@ defmodule ProcessMissingSales do
   # Column order matches ProcessMissingSalesEventsTask.parse_row/1 exactly.
   # psql's \copy is a meta-command that must live on a SINGLE physical line, so
   # the whole query is emitted as one collapsed line.
+  # Dates go out as ISO 8601 with a "T": the Invopop builders cut the issue date at the "T", and
+  # Postgres text output ("2026-12-15 17:57:31.689606") has none, so Invopop refuses it (422).
   defp write_copy_sql(sql_path, csv_path, provider_id, in_list) do
     query = """
     WITH ids AS (
@@ -441,7 +443,7 @@ defmodule ProcessMissingSales do
     )
     SELECT
       s.id AS s_id, s.provider_id AS s_provider_id, s.receipt_number AS s_receipt_number,
-      s.created_at AS s_created_at, s.total_net AS s_total_net, s.total_gross AS s_total_gross,
+      to_char(s.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS s_created_at, s.total_net AS s_total_net, s.total_gross AS s_total_gross,
       s.refund_sale_id AS s_refund_sale_id, s.original_sale_id AS s_original_sale_id,
       si.id AS si_id, si.name AS si_name, si.quantity AS si_quantity, si.unit_gross AS si_unit_gross,
       si.total_net AS si_total_net, si.total_gross AS si_total_gross,
@@ -450,7 +452,7 @@ defmodule ProcessMissingSales do
       asct.id AS asct_id, asct.tax_rate_id AS asct_tax_rate_id, asct.tax_rate AS asct_tax_rate,
       asct.tax_name AS asct_tax_name, asct.value AS asct_value,
       os.id AS os_original_sale_id, os.receipt_number AS os_receipt_number,
-      rfs.id AS rfs_refund_sale_id, rfs.receipt_number AS rfs_receipt_number, rfs.created_at AS rfs_refunded_at,
+      rfs.id AS rfs_refund_sale_id, rfs.receipt_number AS rfs_receipt_number, to_char(rfs.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS rfs_refunded_at,
       si.item_id AS si_item_id
     FROM ids
     JOIN sales s ON s.id = ids.id
