@@ -12,8 +12,8 @@
 #      via `houston aws-shell <profile> -- aws s3 cp`. A production write, and
 #      made in a dry run too.
 #   3. Run the `process_missing_sales_events` houston task against
-#      `accounting-documents-web`, passing PROVIDER_ID + S3_KEY. Only with
-#      --dry-run false.
+#      `accounting-documents-web`, passing PROVIDER_ID + S3_KEY, OBAN_STORER_ENABLED=1
+#      and LEGAL_ENTITY_ID when given. Only with --dry-run false.
 #
 # Each write (the upload, the task) is confirmed by typing "yes", then again by
 # typing "production"; either answer wrong and the run stops before that write.
@@ -38,6 +38,9 @@
 #                      upload the CSV, print the exact task command, do NOT run
 #                      the task. false: export, upload, then run the task.
 #   --profile <name>   AWS profile for the S3 upload (default: fresha-production-team-orion).
+#   --legal-entity-id <uuid>
+#                      Passed to the task as LEGAL_ENTITY_ID. Required by the task when the
+#                      provider has more than one e-invoicing plugin; it picks the plugin.
 #   --keep-csv         Keep the generated CSV on disk (prints the path).
 #   --skip-upload      Only generate the CSV (implies --dry-run true, --keep-csv).
 #   -h, --help         Show this help.
@@ -144,8 +147,9 @@ defmodule ProcessMissingSales do
         "task", "run", @service, @task,
         "-p", "PROVIDER_ID=#{provider_id}",
         "-p", "S3_KEY=#{s3_key}",
-        "-w"
-      ]
+        # Italy Smart Receipts sends through a Storer.Oban insert, which raises without it.
+        "-p", "OBAN_STORER_ENABLED=1"
+      ] ++ legal_entity_param(opts.legal_entity_id) ++ ["-w"]
 
       IO.puts(hl("### Step 3 — run the backfill task (production write) ###"))
       IO.puts("Exact command:")
@@ -176,6 +180,7 @@ defmodule ProcessMissingSales do
   defp parse_args(argv) do
     init = %{
       profile: @default_profile,
+      legal_entity_id: nil,
       keep_csv?: false,
       # nil = not given: asked on a terminal, true without one.
       dry_run?: nil,
@@ -205,6 +210,14 @@ defmodule ProcessMissingSales do
   defp do_parse(["--skip-upload" | rest], acc),
     do: do_parse(rest, %{acc | skip_upload?: true, keep_csv?: true})
 
+  defp do_parse(["--legal-entity-id", val | rest], acc) do
+    unless val =~ ~r/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
+      do: usage_error("--legal-entity-id must be a UUID, got '#{val}'")
+
+    do_parse(rest, %{acc | legal_entity_id: val})
+  end
+
+  defp do_parse(["--legal-entity-id"], _acc), do: usage_error("--legal-entity-id needs a value")
   defp do_parse(["--profile"], _acc), do: usage_error("--profile needs a value")
   defp do_parse(["-" <> _ = flag | _rest], _acc), do: usage_error("unknown flag: #{flag}")
   defp do_parse([pos | rest], acc), do: do_parse(rest, %{acc | positional: [pos | acc.positional]})
@@ -437,7 +450,8 @@ defmodule ProcessMissingSales do
       asct.id AS asct_id, asct.tax_rate_id AS asct_tax_rate_id, asct.tax_rate AS asct_tax_rate,
       asct.tax_name AS asct_tax_name, asct.value AS asct_value,
       os.id AS os_original_sale_id, os.receipt_number AS os_receipt_number,
-      rfs.id AS rfs_refund_sale_id, rfs.receipt_number AS rfs_receipt_number, rfs.created_at AS rfs_refunded_at
+      rfs.id AS rfs_refund_sale_id, rfs.receipt_number AS rfs_receipt_number, rfs.created_at AS rfs_refunded_at,
+      si.item_id AS si_item_id
     FROM ids
     JOIN sales s ON s.id = ids.id
     LEFT JOIN sale_items si ON si.sale_id = s.id
@@ -452,6 +466,9 @@ defmodule ProcessMissingSales do
     one_line = query |> String.replace(~r/\s+/, " ") |> String.trim()
     File.write!(sql_path, "\\copy (#{one_line}) TO '#{csv_path}' WITH CSV HEADER\n")
   end
+
+  defp legal_entity_param(nil), do: []
+  defp legal_entity_param(id), do: ["-p", "LEGAL_ENTITY_ID=#{id}"]
 
   defp count_data_rows(csv_path) do
     lines = csv_path |> File.stream!() |> Enum.count()
@@ -494,6 +511,7 @@ defmodule ProcessMissingSales do
     IO.puts("  backfill_missing_documents — #{err("PRODUCTION")}")
     IO.puts("  provider_id : #{provider_id}")
     IO.puts("  sale ids    : #{sale_count} sale(s)")
+    if opts.legal_entity_id, do: IO.puts("  legal entity: #{opts.legal_entity_id}")
     IO.puts("  db          : houston psql #{@db_env} #{@db_name}")
     IO.puts("  s3          : #{s3_uri}")
     IO.puts("  task        : houston task run #{@service} #{@task}")

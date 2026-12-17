@@ -36,7 +36,10 @@ PRODUCTION.
    `s3://fresha-accounting-documents-production/process_missing_sales_events_backfill/`.
    A production write, made in a dry run too.
 3. **Task** — `houston task run accounting-documents-web process_missing_sales_events`
-   with `-p PROVIDER_ID=… -p S3_KEY=… -w`. Only with `--dry-run false`.
+   with `-p PROVIDER_ID=… -p S3_KEY=… -p OBAN_STORER_ENABLED=1 -w`, plus
+   `-p LEGAL_ENTITY_ID=…` when `--legal-entity-id` is given. Only with
+   `--dry-run false`. `OBAN_STORER_ENABLED=1` is always sent: Italy Smart
+   Receipts sends through a `Storer.Oban` insert, which raises without it.
 
 ## Asking and confirming
 
@@ -64,8 +67,10 @@ sends `FORCE`, so existing documents are always left untouched.
 ## CSV contract — DO NOT reorder
 
 The SELECT column order is dictated by the task parser
-`ProcessMissingSalesEventsTask.parse_row/1` (32 columns: s, si, sit, asc, asct,
-os, rfs). The task filters rows again by `provider_id` and requires the S3 key
+`ProcessMissingSalesEventsTask.parse_row/1` (33 columns: s, si, sit, asc, asct,
+os, rfs, then `si_item_id` = `sale_items.item_id` last). Italy Smart Receipts
+needs `si_item_id` (a refund finds its original line by it); without it every
+Italian sale is refused. The task filters rows again by `provider_id` and requires the S3 key
 to **contain** the provider id — the generated filename `<provider>_<stamp>.csv`
 satisfies this.
 
@@ -78,6 +83,7 @@ in prod).
 | Flag | Effect |
 |------|--------|
 | `--profile <name>` | AWS profile for the upload. Default `fresha-production-team-orion` (has `s3:PutObject` on the bucket; `fresha-production-developer` does not). |
+| `--legal-entity-id <uuid>` | Passed to the task as `LEGAL_ENTITY_ID`. Required by the task when the provider has more than one e-invoicing plugin; it picks the plugin, so one run covers one legal entity's sales. A non-UUID exits 2. |
 | `--keep-csv` | Keep the generated CSV (prints its path). |
 | `--dry-run true\|false` | `true` (the default, and what a bare `--dry-run` means): export + upload, print the task command, skip running it. `false`: run the task too. |
 | `--skip-upload` | Only build the CSV (implies `--dry-run true`, `--keep-csv`; refuses `--dry-run false`). |
